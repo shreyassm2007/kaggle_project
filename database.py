@@ -7,7 +7,11 @@ import sqlite3
 from datetime import datetime
 from typing import Any, Dict, List
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "disaster_mini.db")
+DB_PATH = (
+    "/tmp/disaster_mini.db"
+    if os.environ.get("VERCEL")
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), "disaster_mini.db")
+)
 
 HUB_INFO = {
     "id": "HUB-NER-01",
