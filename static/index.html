@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ResQ-Mini | AI Disaster Logistics & Routing (NER)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=7" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- 2-Role Entry & Commander Login Modal -->
+    <div id="roleModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-7 shadow-2xl border border-slate-100 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex w-12 h-12 rounded-2xl bg-indigo-600 text-white items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-route text-xl"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight text-slate-900">ResQ-Mini</h1>
+                <p class="text-xs text-slate-500 font-medium">AI Disaster Triage, Resource Allocation &amp; Live Routing (Assam, NER)</p>
+            </div>
+
+            <!-- Step 1: Role Selection -->
+            <div id="roleChoicePane" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <button onclick="App.enterFieldDirect()"
+                        class="p-5 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-left transition group">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center group-hover:scale-105 transition">
+                                <i class="fas fa-truck-medical"></i>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Direct Access</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900">Field &amp; Driver</div>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Report disaster spots via live location &amp; follow delivery directions.
+                        </p>
+                    </button>
+
+                    <button onclick="App.openCommanderLogin()"
+                        class="p-5 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 text-left transition group">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center group-hover:scale-105 transition">
+                                <i class="fas fa-shield-halved"></i>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Login Required</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900">Commander</div>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                            Control room map, Start-to-Reach directions, AI priority &amp; hub stock.
+                        </p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Commander Login Form -->
+            <form id="commanderLoginPane" class="hidden space-y-4 text-xs" onsubmit="App.submitCommanderLogin(event)">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Commander Demo Credentials</div>
+                        <div class="font-mono font-bold text-slate-800 mt-0.5">User: <span class="text-indigo-600">commander</span> | Pass: <span class="text-indigo-600">123</span></div>
+                    </div>
+                    <button type="button" onclick="App.autoFillAndLogin()"
+                        class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-semibold">
+                        Auto-Fill &amp; Login
+                    </button>
+                </div>
+
+                <div id="cmdLoginError" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold"></div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Username</label>
+                    <input id="cmdUser" required placeholder="commander" class="input-field font-mono" />
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Password</label>
+                    <input id="cmdPass" type="password" required placeholder="123" class="input-field font-mono" />
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <button type="button" onclick="App.backToRoleChoice()" class="text-slate-500 hover:text-slate-900 font-semibold">
+                        <i class="fas fa-arrow-left mr-1"></i> Back
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+                        Login as Commander
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fas fa-route"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-extrabold text-sm sm:text-base tracking-tight">ResQ-Mini</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ASSAM NER • ONLINE
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Hub: Guwahati Central Relief Hub (26.1445, 91.7362)</p>
+                </div>
+            </div>
+
+            <!-- Role Switcher + Tabs + Reset -->
+            <div class="flex items-center flex-wrap gap-2">
+                <div id="commanderTabs" class="hidden flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button onclick="App.switchTab('overview')" data-tab="overview" class="tab-btn active px-3 py-1.5 rounded-lg transition">
+                        <i class="fas fa-map mr-1"></i> Overview &amp; Map
+                    </button>
+                    <button onclick="App.switchTab('triage')" data-tab="triage" class="tab-btn px-3 py-1.5 rounded-lg transition">
+                        <i class="fas fa-brain mr-1"></i> AI Triage &amp; Inventory
+                    </button>
+                </div>
+
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button id="btnRoleField" onclick="App.setRole('field')" class="px-2.5 py-1.5 rounded-lg transition">
+                        Field &amp; Driver
+                    </button>
+                    <button id="btnRoleCommander" onclick="App.setRole('commander')" class="px-2.5 py-1.5 rounded-lg transition">
+                        <i class="fas fa-lock text-[10px] mr-1" id="cmdLockIcon"></i>Commander
+                    </button>
+                </div>
+
+                <button id="btnCmdLogout" onclick="App.logoutCommander()" class="hidden px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 text-xs font-semibold text-slate-600 transition" title="Logout Commander">
+                    <i class="fas fa-right-from-bracket mr-1"></i> Logout
+                </button>
+
+                <button onclick="App.resetDemo()" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">
+                    <i class="fas fa-rotate-left mr-1"></i> Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+        <!-- ======================================================= -->
+        <!-- COMMANDER VIEW 1: OVERVIEW & LIVE GIS MAP               -->
+        <!-- ======================================================= -->
+        <section id="view-overview" class="space-y-6">
+            <!-- KPI Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">Active Incidents</div>
+                        <div id="kpiIncidents" class="text-2xl font-extrabold font-mono mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fas fa-triangle-exclamation"></i></div>
+                </div>
+                <div class="card p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">Affected Citizens</div>
+                        <div id="kpiAffected" class="text-2xl font-extrabold font-mono mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fas fa-users"></i></div>
+                </div>
+                <div class="card p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">Ambulances Ready</div>
+                        <div id="kpiAmbulances" class="text-2xl font-extrabold font-mono mt-1">0 / 0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-truck-medical"></i></div>
+                </div>
+                <div class="card p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">Active Roadblocks</div>
+                        <div id="kpiHazards" class="text-2xl font-extrabold font-mono text-amber-600 mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fas fa-road-barrier"></i></div>
+                </div>
+            </div>
+
+            <!-- Map + Route Cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 card p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-extrabold">Live Rescue Route Map (Start &rarr; Reach)</h2>
+                            <p id="mapSubtitle" class="text-xs text-slate-500">Showing Google-style turn-by-turn journey from Guwahati Hub</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                            <button id="btnJourneyToggle" type="button" onclick="App.toggleJourney()"
+                                class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">
+                                <i class="fas fa-location-arrow mr-1"></i> Start Journey
+                            </button>
+                            <a id="openGmapsLink" href="#" target="_blank" rel="noopener"
+                                class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold transition">
+                                <i class="fas fa-external-link-alt mr-1"></i> Google Maps
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Google Maps-style Live Turn-by-Turn Banner -->
+                    <div id="gmapNavBanner" class="rounded-2xl bg-[#137333] text-white p-3.5 shadow-md flex items-center justify-between gap-3">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <div id="gmapTurnIcon" class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0">
+                                <i class="fas fa-arrow-up"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div id="gmapBannerStepDist" class="text-[11px] font-mono text-emerald-100 font-bold uppercase">START JOURNEY</div>
+                                <div id="gmapBannerInstruction" class="text-xs sm:text-sm font-extrabold truncate">Follow route from Guwahati Hub</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 border-l border-white/20 pl-3">
+                            <div id="gmapBannerEta" class="text-sm font-extrabold font-mono">—</div>
+                            <div id="gmapBannerTotalDist" class="text-[11px] text-emerald-100 font-mono">—</div>
+                        </div>
+                    </div>
+
+                    <div id="map" class="w-full h-[380px] rounded-2xl border border-slate-200 z-10"></div>
+                </div>
+
+                <!-- Route Options & Step-by-Step Directions -->
+                <div class="lg:col-span-4 space-y-4">
+                    <div class="card p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Route Summary</h3>
+                            <span id="routingModeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">OSRM</span>
+                        </div>
+                        <div id="routeOptionsList" class="space-y-2 text-xs"></div>
+                    </div>
+
+                    <div class="card p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                                <i class="fas fa-signs-post text-emerald-600 mr-1"></i> Directions (Start &rarr; Reach)
+                            </h3>
+                        </div>
+                        <div id="commanderDirectionsList" class="space-y-2 text-xs max-h-48 overflow-y-auto"></div>
+                    </div>
+
+                    <div class="card p-4 space-y-2">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Active Hazards</h3>
+                        <div id="hazardsList" class="space-y-2 text-xs max-h-28 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Ranked Incident Table + Activity Feed -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 card overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold">AI-Prioritized Incidents</h3>
+                        <span class="text-[11px] text-slate-400 font-medium">Sorted by Random Forest Severity</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-[10px] uppercase text-slate-400 font-bold">
+                                <tr>
+                                    <th class="py-3 px-4">Sector</th>
+                                    <th class="py-3 px-4">AI Score</th>
+                                    <th class="py-3 px-4">Condition</th>
+                                    <th class="py-3 px-4">Affected</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incidentsTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 card p-4 space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Operations Feed</h3>
+                    <div id="logsFeed" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- COMMANDER VIEW 2: AI TRIAGE, ALLOCATION & INVENTORY     -->
+        <!-- ======================================================= -->
+        <section id="view-triage" class="hidden space-y-6">
+            <!-- Explainable AI Card -->
+            <div class="card p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-base font-extrabold">AI Severity Analysis (scikit-learn Random Forest)</h2>
+                        <p class="text-xs text-slate-500">Inspect model scoring factors for any active sector.</p>
+                    </div>
+                    <select id="triageIncidentSelect" onchange="App.renderTriageDetail()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold"></select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 flex items-center space-x-4">
+                        <div id="aiGaugeBox" class="shrink-0"></div>
+                        <div>
+                            <span id="aiTierPill" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold">CRITICAL</span>
+                            <h3 id="aiSectorTitle" class="text-sm font-extrabold mt-1.5">—</h3>
+                            <p id="aiExplainText" class="text-xs text-slate-500 mt-1 leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <div id="aiBarsBox" class="md:col-span-8 space-y-3 text-xs border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-6"></div>
+                </div>
+            </div>
+
+            <!-- Scarcity Allocation Plan -->
+            <div class="space-y-3">
+                <div>
+                    <h3 class="text-sm font-extrabold">Priority Resource &amp; Vehicle Allocation</h3>
+                    <p class="text-xs text-slate-500">Distributes limited ambulances and supplies to highest-severity sectors first.</p>
+                </div>
+                <div id="allocationsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Hub Inventory Editor -->
+            <div class="card p-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-sm font-extrabold">Guwahati Hub Inventory (SQLite)</h3>
+                        <p class="text-xs text-slate-500">Edit totals and save to immediately recalculate allocations.</p>
+                    </div>
+                </div>
+                <form id="inventoryForm" class="space-y-4">
+                    <div id="inventoryInputsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                            <i class="fas fa-save mr-1.5"></i> Save Inventory
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- FIELD & DRIVER VIEW                                     -->
+        <!-- ======================================================= -->
+        <section id="view-field" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Field Report Form -->
+                <div class="lg:col-span-6 card p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-extrabold">Report Disaster Incident</h2>
+                            <p class="text-xs text-slate-500">New reports are saved to SQLite and ranked immediately by AI.</p>
+                        </div>
+                        <button type="button" onclick="App.fillAssamPreset()"
+                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">
+                            Fill Sample Sector
+                        </button>
+                    </div>
+
+                    <form id="incidentForm" class="space-y-3.5 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Where did it happen? (Search Place, Use GPS, or Click Map)</label>
+                            <div class="flex gap-2">
+                                <input id="fName" required placeholder="e.g., Barpeta, Jorhat, Tezpur, NH-27..." class="input-field" />
+                                <button type="button" onclick="App.searchPlace()"
+                                    class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shrink-0">
+                                    <i class="fas fa-magnifying-glass mr-1"></i> Find
+                                </button>
+                                <button type="button" onclick="App.useMyGPS()"
+                                    class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shrink-0">
+                                    <i class="fas fa-location-crosshairs mr-1"></i> My GPS
+                                </button>
+                            </div>
+                            <div id="geocodeResults" class="hidden mt-1.5 border border-slate-200 rounded-xl bg-white divide-y divide-slate-100 max-h-36 overflow-y-auto"></div>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                                <span class="text-[10px] font-bold text-slate-400">Quick Pick:</span>
+                                <button type="button" onclick="App.selectSearchPlace(26.3229, 91.0063, 'Barpeta')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Barpeta</button>
+                                <button type="button" onclick="App.selectSearchPlace(26.7509, 94.2037, 'Jorhat')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Jorhat</button>
+                                <button type="button" onclick="App.selectSearchPlace(26.6528, 92.7926, 'Tezpur')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Tezpur</button>
+                                <button type="button" onclick="App.selectSearchPlace(24.8333, 92.7789, 'Silchar')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Silchar</button>
+                                <button type="button" onclick="App.selectSearchPlace(27.4728, 94.9120, 'Dibrugarh')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Dibrugarh</button>
+                                <button type="button" onclick="App.selectSearchPlace(26.9500, 94.1667, 'Majuli')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-100 text-[11px] font-semibold">Majuli</button>
+                            </div>
+                            <input id="fLat" type="hidden" value="26.3229" />
+                            <input id="fLon" type="hidden" value="91.0063" />
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5 gap-2">
+                                <span id="pickedLocationLabel" class="text-[11px] font-semibold text-emerald-700">
+                                    <i class="fas fa-map-pin mr-1"></i> Pinned: Barpeta area (tap map or use Live Location)
+                                </span>
+                                <button type="button" onclick="App.useMyGPS()"
+                                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0">
+                                    <i class="fas fa-crosshairs mr-1"></i> Live Location (Nearby)
+                                </button>
+                            </div>
+                            <div id="pickerMap" class="w-full h-56 rounded-xl border border-slate-200 z-10"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Disaster Type</label>
+                                <select id="fDisaster" class="input-field">
+                                    <option value="Flood">Flood</option>
+                                    <option value="Flash Flood">Flash Flood</option>
+                                    <option value="Landslide">Landslide</option>
+                                    <option value="Bridge Collapse">Bridge Collapse</option>
+                                    <option value="Earthquake">Earthquake</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Road Condition</label>
+                                <select id="fRoad" class="input-field">
+                                    <option value="Submerged / Cut Off">Submerged / Cut Off</option>
+                                    <option value="Partially Blocked">Partially Blocked</option>
+                                    <option value="Landslide Blocked">Landslide Blocked</option>
+                                    <option value="Passable">Passable</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Approx. People Affected</label>
+                                <input id="fPeople" type="number" min="1" required value="450" oninput="App.updateAutoEstimatePreview()" class="input-field font-mono" />
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Medical Urgency (1 = Low, 10 = Critical)</label>
+                                <input id="fUrgency" type="number" min="1" max="10" required value="8" oninput="App.updateAutoEstimatePreview()" class="input-field font-mono" />
+                            </div>
+                        </div>
+
+                        <!-- System-calculated preview -->
+                        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-1">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
+                                <i class="fas fa-wand-magic-sparkles mr-1"></i> System Auto-Calculated Relief Needs
+                            </div>
+                            <div id="autoEstimateBox" class="text-xs font-semibold text-slate-800">
+                                2 Ambulances • 450 Food Packs • 248 Med Kits • 1,350 L Water
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+                            <i class="fas fa-paper-plane mr-1.5"></i> Submit Field Report
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right: Driver Navigation & Active Dispatches (No blocked-route selection) -->
+                <div class="lg:col-span-6 space-y-5">
+                    <div class="card p-6 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-base font-extrabold">Driver Route Directions</h2>
+                                <p id="driverRouteHeader" class="text-xs text-slate-500">Loading active priority route...</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                ACTIVE TRIP
+                            </span>
+                        </div>
+
+                        <div id="driverStepsBox" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+                    </div>
+
+                    <div class="card p-6 space-y-3">
+                        <h3 class="text-sm font-extrabold">Active Fleet Dispatches</h3>
+                        <div id="dispatchesList" class="space-y-2.5 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toastRoot" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+    <script src="app.js?v=7"></script>
+</body>
+</html>

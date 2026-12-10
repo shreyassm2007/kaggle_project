@@ -1,0 +1,81 @@
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.input-field {
+    width: 100%;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.input-field:focus {
+    background: #ffffff;
+    border-color: #4f46e5;
+}
+
+.tab-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.role-active {
+    background: #ffffff;
+    color: #4f46e5;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 0.75rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+#map {
+    min-height: 380px;
+    background: #f1f5f9;
+}
+
+#pickerMap {
+    min-height: 220px;
+    background: #f1f5f9;
+}
+
+.route-arrow-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 2px solid #1a73e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+}
+
+.gmap-puck {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: #1a73e8;
+    border: 3px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(26, 115, 232, 0.55);
+}
