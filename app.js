@@ -541,6 +541,20 @@ const App = {
     },
 
     renderTriage() {
+        const dsBox = document.getElementById('datasetProvenanceBox');
+        const ds = this.state.dataset_info;
+        if (dsBox && ds) {
+            dsBox.innerHTML = `
+                <div>
+                    <span class="font-bold text-slate-800"><i class="fas fa-database text-indigo-600 mr-1"></i>${ds.dataset_name}</span>
+                    <span class="text-slate-500 ml-1">• ${ds.source}</span>
+                </div>
+                <div class="font-mono text-[10px] font-semibold text-indigo-700">
+                    ${ds.total_events.toLocaleString()} Events • ${ds.assam_events} Assam • ${ds.districts_count} Districts • R² ${ds.r2_score}
+                </div>
+            `;
+        }
+
         const active = this.state.incidents.filter(i => i.status === 'ACTIVE');
         const sel = document.getElementById('triageIncidentSelect');
         sel.innerHTML = active.map(i => `<option value="${i.id}">${i.code} — ${i.name} (${i.ai.severity_score}/100)</option>`).join('');
@@ -671,6 +685,14 @@ const App = {
             stepsBox.innerHTML = '';
         }
 
+        const sel = document.getElementById('realEventSelect');
+        const events = this.state.assam_events || [];
+        if (sel && events.length && sel.options.length <= 1) {
+            sel.innerHTML = '<option value="">Load Real Assam Event (IFI v3.0)...</option>' + events.map(ev => `
+                <option value="${ev.uei}">${ev.date} • ${ev.district} (${ev.fatalities} fat, ${ev.duration_days}d)</option>
+            `).join('');
+        }
+
         const dBox = document.getElementById('dispatchesList');
         dBox.innerHTML = this.state.dispatches.map(d => `
             <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
@@ -782,7 +804,7 @@ const App = {
         await fetch('/api/reset', { method: 'POST' });
         this.selectedIncidentId = null;
         this.routedIncidentId = null;
-        this.toast('Demo database reset to Assam baseline.', 'info');
+        this.toast('Database reset to real Assam IFI v3.0 baseline.', 'info');
         await this.refresh();
     },
 
@@ -944,14 +966,19 @@ const App = {
         }
     },
 
-    fillAssamPreset() {
-        document.getElementById('fName').value = 'Barpeta Riverbank Ward';
-        this.setPickedLocation(26.3229, 91.0063, 'Barpeta Riverbank Ward');
-        document.getElementById('fDisaster').value = 'Flood';
-        document.getElementById('fRoad').value = 'Submerged / Cut Off';
-        document.getElementById('fPeople').value = '480';
-        document.getElementById('fUrgency').value = '8';
+    loadRealAssamEvent(uei) {
+        if (!uei) return;
+        const ev = (this.state?.assam_events || []).find(e => e.uei === uei);
+        if (!ev) return;
+        const label = `${ev.district} (${ev.uei})`;
+        document.getElementById('fName').value = label;
+        this.setPickedLocation(ev.lat, ev.lon, label);
+        document.getElementById('fDisaster').value = ev.disaster_type || 'Flood';
+        document.getElementById('fRoad').value = ev.road_status || 'Partially Blocked';
+        document.getElementById('fPeople').value = String(ev.affected_people);
+        document.getElementById('fUrgency').value = String(ev.medical_urgency);
         this.updateAutoEstimatePreview();
+        this.toast(`Loaded real record ${ev.uei} (${ev.date}): ${ev.damage_summary}`, 'info');
     },
 
     toast(msg, type = 'info') {
