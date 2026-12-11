@@ -1,11 +1,14 @@
 """
-SQLite persistence layer for ResQ-Mini (Disaster Logistics & Transportation Mini Project).
+SQLite persistence layer for ResQ-Mini, seeded from real Assam records in the
+India Flood Inventory (IFI v3.0) + District Flood Impact dataset.
 """
 
 import os
 import sqlite3
 from datetime import datetime
 from typing import Any, Dict, List
+
+from ai_engine import estimate_resource_needs, get_baseline_assam_seeds
 
 DB_PATH = (
     "/tmp/disaster_mini.db"
@@ -32,45 +35,40 @@ SEED_INVENTORY = [
     ("water_liters", "Clean Drinking Water", "liters", 5000, 5000),
 ]
 
-SEED_INCIDENTS = [
-    {
-        "code": "INC-01",
-        "name": "Morigaon Flood Sector",
-        "lat": 26.2528,
-        "lon": 92.3414,
-        "disaster_type": "Flood",
-        "road_status": "Submerged / Cut Off",
-        "affected_people": 620,
-        "medical_urgency": 9,
-        "req_ambulances": 2,
-        "req_food": 350,
-        "req_medicines": 250,
-        "req_water": 1800,
-        "status": "ACTIVE",
-    },
-    {
-        "code": "INC-02",
-        "name": "Nagaon Lowland Ward",
-        "lat": 26.3464,
-        "lon": 92.6840,
-        "disaster_type": "Flash Flood",
-        "road_status": "Partially Blocked",
-        "affected_people": 310,
-        "medical_urgency": 6,
-        "req_ambulances": 2,
-        "req_food": 200,
-        "req_medicines": 150,
-        "req_water": 1200,
-        "status": "ACTIVE",
-    },
-]
+
+def _build_real_seed_incidents() -> List[Dict[str, Any]]:
+    real_events = get_baseline_assam_seeds()
+    seeds: List[Dict[str, Any]] = []
+    for idx, ev in enumerate(real_events, start=1):
+        est = estimate_resource_needs(
+            ev["affected_people"], ev["medical_urgency"], ev["disaster_type"]
+        )
+        seeds.append(
+            {
+                "code": f"IFI-{idx:02d}",
+                "name": f"{ev['district']} Flood Sector ({ev['uei']})",
+                "lat": ev["lat"],
+                "lon": ev["lon"],
+                "disaster_type": ev["disaster_type"],
+                "road_status": ev["road_status"],
+                "affected_people": ev["affected_people"],
+                "medical_urgency": ev["medical_urgency"],
+                "req_ambulances": est["req_ambulances"],
+                "req_food": est["req_food"],
+                "req_medicines": est["req_medicines"],
+                "req_water": est["req_water"],
+                "status": "ACTIVE",
+            }
+        )
+    return seeds
+
 
 SEED_HAZARDS = [
     {
-        "name": "NH-27 Jagiroad Waterlogging & Debris",
+        "name": "NH-27 Jagiroad–Nagaon Corridor (UEI-IMD-FL-2022-0084)",
         "lat": 26.1205,
         "lon": 92.1920,
-        "hazard_type": "Landslide / Flood Cut",
+        "hazard_type": "Heavy Rains, Floods & Landslide (IFI v3.0)",
         "active": 1,
     }
 ]
@@ -170,7 +168,8 @@ def init_db(force_reset: bool = False) -> None:
         )
 
         now = _now_str()
-        for inc in SEED_INCIDENTS:
+        seed_incidents = _build_real_seed_incidents()
+        for inc in seed_incidents:
             cur.execute(
                 """
                 INSERT INTO incidents (
@@ -203,6 +202,7 @@ def init_db(force_reset: bool = False) -> None:
                 (haz["name"], haz["lat"], haz["lon"], haz["hazard_type"], haz["active"], now),
             )
 
+        first_name = seed_incidents[0]["name"] if seed_incidents else "Assam Flood Sector"
         cur.execute(
             """
             INSERT INTO dispatches (
@@ -213,14 +213,14 @@ def init_db(force_reset: bool = False) -> None:
             """,
             (
                 1,
-                "Morigaon Flood Sector",
+                first_name,
                 "1x Ambulance, 1x Heavy Supply Truck",
                 1,
                 1,
                 0,
                 "Primary Highway Corridor",
-                68.4,
-                95,
+                124.0,
+                165,
                 "EN_ROUTE",
                 now,
             ),
@@ -228,11 +228,11 @@ def init_db(force_reset: bool = False) -> None:
 
         cur.execute(
             "INSERT INTO activity_logs (timestamp, message) VALUES (?, ?)",
-            (now, "Guwahati Central Relief Hub initialized with live Assam sector telemetry."),
+            (now, "Initialized Guwahati Central Hub with India Flood Inventory v3.0 (IMD / IIT Delhi) Assam records."),
         )
         cur.execute(
             "INSERT INTO activity_logs (timestamp, message) VALUES (?, ?)",
-            (now, "Active dispatch EN_ROUTE to Morigaon Flood Sector (1x Ambulance, 1x Truck)."),
+            (now, f"Active dispatch EN_ROUTE to {first_name} (1x Ambulance, 1x Truck)."),
         )
 
     conn.commit()

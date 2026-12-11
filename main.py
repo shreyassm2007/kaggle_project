@@ -21,7 +21,13 @@ from database import (
     get_connection,
     init_db,
 )
-from ai_engine import allocate_resources, estimate_resource_needs, evaluate_incident_severity
+from ai_engine import (
+    ASSAM_REAL_EVENTS,
+    DATASET_INFO,
+    allocate_resources,
+    estimate_resource_needs,
+    evaluate_incident_severity,
+)
 from routing import compute_disaster_routes
 
 init_db()
@@ -159,6 +165,8 @@ def get_state():
             "dispatches": dispatches,
             "logs": logs,
             "active_routes": route_bundle,
+            "dataset_info": DATASET_INFO,
+            "assam_events": ASSAM_REAL_EVENTS,
         }
     finally:
         conn.close()

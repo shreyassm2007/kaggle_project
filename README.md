@@ -8,7 +8,8 @@ A streamlined, online-only college mini-project for AI-assisted disaster triage,
 
 ## Features
 - **Minimal 2-Role Switch**: `Commander` (Overview + GIS Map, AI Triage & Inventory; demo login `commander` / `123`) and `Field & Driver` (Incident Reporting, Turn-by-Turn Navigation, Roadblock Reporting, Delivery Confirmation).
-- **Real ML Scoring (`ai_engine.py`)**: `scikit-learn` `RandomForestRegressor` predicting 0–100 severity scores with explainable feature importance bars.
+- **Real ML Scoring (`ai_engine.py`)**: `scikit-learn` `RandomForestRegressor` trained directly on **6,827 historical records** from the **India Flood Inventory (IFI v3.0)** and **District Flood Impact** datasets (`data/India_Flood_Inventory_v3.csv`, `data/District_FloodImpact.csv`) compiled by HydroSense Lab (IIT Delhi) & India Meteorological Department (IMD), 1967–2023.
+- **Real Assam Baseline (`database.py`)**: Seeds active sectors, roadblock hazards, and an interactive real-event loader directly from authentic Assam IMD/IFI records (`UEI-IMD-FL-*`).
 - **Scarcity Allocation**: Priority-ranks active sectors and distributes limited ambulances, trucks, boats, JCBs, and supplies with automatic contingency notes.
 - **Live Online Routing (`routing.py`)**: Queries the OSRM public routing API (`router.project-osrm.org`), detects active roadblocks along corridors, and recalculates safe detours.
 - **SQLite Persistence (`database.py`)**: Stores incidents, hub inventory, roadblocks, dispatches, and operation logs in `disaster_mini.db` (with a browser `localStorage` fallback in `static/static-backend.js` when hosted statically on GitHub Pages).

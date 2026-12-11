@@ -61,7 +61,7 @@
             <form id="commanderLoginPane" class="hidden space-y-4 text-xs" onsubmit="App.submitCommanderLogin(event)">
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                     <div>
-                        <div class="text-[10px] font-bold uppercase text-slate-400">Commander Demo Credentials</div>
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Commander Access Credentials</div>
                         <div class="font-mono font-bold text-slate-800 mt-0.5">User: <span class="text-indigo-600">commander</span> | Pass: <span class="text-indigo-600">123</span></div>
                     </div>
                     <button type="button" onclick="App.autoFillAndLogin()"
@@ -284,11 +284,15 @@
             <div class="card p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <div>
-                        <h2 class="text-base font-extrabold">AI Severity Analysis (scikit-learn Random Forest)</h2>
-                        <p class="text-xs text-slate-500">Inspect model scoring factors for any active sector.</p>
+                        <h2 class="text-base font-extrabold">AI Severity Analysis (IFI v3.0 Random Forest)</h2>
+                        <p class="text-xs text-slate-500">Trained on 6,827 real IMD/IIT Delhi disaster records from India Flood Inventory v3.0.</p>
                     </div>
                     <select id="triageIncidentSelect" onchange="App.renderTriageDetail()"
                         class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold"></select>
+                </div>
+
+                <div id="datasetProvenanceBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                    <span>Loading dataset provenance...</span>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
@@ -339,15 +343,15 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left: Field Report Form -->
                 <div class="lg:col-span-6 card p-6 space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-extrabold">Report Disaster Incident</h2>
-                            <p class="text-xs text-slate-500">New reports are saved to SQLite and ranked immediately by AI.</p>
+                            <p class="text-xs text-slate-500">Saved to SQLite &amp; ranked by the IFI v3.0 Random Forest model.</p>
                         </div>
-                        <button type="button" onclick="App.fillAssamPreset()"
-                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">
-                            Fill Sample Sector
-                        </button>
+                        <select id="realEventSelect" onchange="App.loadRealAssamEvent(this.value)"
+                            class="max-w-[230px] px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-semibold text-indigo-800">
+                            <option value="">Load Real Assam Event (IFI v3.0)...</option>
+                        </select>
                     </div>
 
                     <form id="incidentForm" class="space-y-3.5 text-xs">
@@ -469,7 +473,7 @@
     <!-- Toast Container -->
     <div id="toastRoot" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
 
-    <script src="static-backend.js?v=1"></script>
-    <script src="app.js?v=7"></script>
+    <script src="static-backend.js?v=2"></script>
+    <script src="app.js?v=8"></script>
 </body>
 </html>
